@@ -1,14 +1,21 @@
-<img src="public/icons/icon-128.png" width="64" alt="Bar Translator logo" />
-
-# Bar Translator
+<div align="center">
 
 ![Bar Translator: translate in your address bar](assets/chrome-web-store/marquee-1400x560.png)
 
+# Bar Translator
+
 Translate a word or phrase right from your browser's address bar, while keeping your page in view. Take a look at the result, then copy it if you like.
 
-[![Available in the Chrome Web Store](https://user-images.githubusercontent.com/22908993/166417152-f870bfbd-1770-4c28-b69d-a7303aebc9a6.png)](https://chromewebstore.google.com/detail/Bar%20Translator/edigfnmbafijmbnplkmddhemkghjkhno)
+[![Available in the Chrome Web Store](https://developer.chrome.com/static/docs/webstore/branding/image/UV4C4ybeBTsZt43U4xis.png)](https://chromewebstore.google.com/detail/Bar%20Translator/edigfnmbafijmbnplkmddhemkghjkhno)
+[![Get the add-on for Firefox](https://extensionworkshop.com/assets/img/documentation/publish/get-the-addon-178x60px.dad84b42.png)](https://addons.mozilla.org/en-US/firefox/addon/bar-translator/)
 
-Add it to desktop Chrome from the Chrome Web Store. You can also use it in desktop Firefox or Microsoft Edge with a [local build](USAGE.md#browser-builds).
+For Microsoft Edge, use a [local build](USAGE.md#browser-builds).
+
+[![CI status](https://github.com/oovz/bar-translator/actions/workflows/ci.yml/badge.svg)](https://github.com/oovz/bar-translator/actions/workflows/ci.yml)
+[![Latest GitHub release](https://img.shields.io/github/v/release/oovz/bar-translator)](https://github.com/oovz/bar-translator/releases/latest)
+[![MIT license](https://img.shields.io/github/license/oovz/bar-translator)](LICENSE)
+
+</div>
 
 ## Start translating
 
