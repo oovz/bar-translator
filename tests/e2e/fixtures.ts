@@ -6,12 +6,13 @@ import { startNetworkGuard } from './network-guard';
 export async function launchExtension(userDataDir: string, headless: boolean, options: { extensionPath?: string; installRouting?: boolean } = {}) {
     const edge = test.info().project.name === 'edge-extension';
     const extensionPath = options.extensionPath ?? path.resolve(edge ? '.output/edge-mv3' : '.output/chrome-mv3');
+    const executablePath = edge ? process.env.EDGE_EXECUTABLE_PATH : process.env.CHROMIUM_EXECUTABLE_PATH;
     const guard = await startNetworkGuard();
     let context: BrowserContext;
     try {
         context = await chromium.launchPersistentContext(userDataDir, {
             channel: edge ? 'msedge' : 'chromium',
-            ...(edge && process.env.EDGE_EXECUTABLE_PATH ? { executablePath: process.env.EDGE_EXECUTABLE_PATH } : {}),
+            executablePath,
             headless,
             proxy: guard.proxy,
             args: [

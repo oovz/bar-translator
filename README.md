@@ -9,7 +9,7 @@ Translate a word or phrase right from your browser's address bar, while keeping 
 [![Available in the Chrome Web Store](https://developer.chrome.com/static/docs/webstore/branding/image/UV4C4ybeBTsZt43U4xis.png)](https://chromewebstore.google.com/detail/Bar%20Translator/edigfnmbafijmbnplkmddhemkghjkhno)
 [![Get the add-on for Firefox](https://extensionworkshop.com/assets/img/documentation/publish/get-the-addon-178x60px.dad84b42.png)](https://addons.mozilla.org/en-US/firefox/addon/bar-translator/)
 
-For Microsoft Edge, use a [local build](USAGE.md#browser-builds).
+In Brave, use the Chrome Web Store link above. For Microsoft Edge and other compatible desktop Chromium browsers, see the [local build instructions](USAGE.md#browser-builds).
 
 [![CI status](https://github.com/oovz/bar-translator/actions/workflows/ci.yml/badge.svg)](https://github.com/oovz/bar-translator/actions/workflows/ci.yml)
 [![Latest GitHub release](https://img.shields.io/github/v/release/oovz/bar-translator)](https://github.com/oovz/bar-translator/releases/latest)

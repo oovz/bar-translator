@@ -46,4 +46,6 @@ pnpm test:e2e:firefox
 
 Browser tests use isolated profiles and fixture responses. They do not verify live provider availability, OS clipboard access, or browser-account sync across devices.
 
+To run the Chromium suite against another desktop Chromium browser, set `CHROMIUM_EXECUTABLE_PATH` to its executable and run `pnpm test:e2e`. The browser must allow Playwright to load unpacked extensions.
+
 Firefox tests use Selenium Manager to find or acquire Firefox and geckodriver. To use installed executables, set `FIREFOX_EXECUTABLE_PATH` and `GECKODRIVER_PATH`; the [CI workflow](.github/workflows/ci.yml) records the pinned versions used there. Run `pnpm test:e2e:edge` when Edge is installed; `EDGE_EXECUTABLE_PATH` selects a specific executable.

@@ -1,6 +1,6 @@
 # Using Bar Translator
 
-Bar Translator brings quick translations to your browser's address bar, so you can stay on the page you're viewing. It works in desktop Chrome, Firefox, and Microsoft Edge. Safari doesn't provide the address-bar feature the extension needs.
+Bar Translator brings quick translations to your browser's address bar, so you can stay on the page you're viewing. It works in desktop Chrome, Firefox, Microsoft Edge, and compatible Chromium browsers such as Brave. Safari doesn't provide the address-bar feature the extension needs.
 
 This guide describes the version built from this repository. If your installed extension looks different, find its version in your browser's extension settings, then open its tag from the [releases](https://github.com/oovz/bar-translator/releases) and look for the usage guide in that release's source.
 
@@ -157,6 +157,8 @@ pnpm build:edge     # Edge 116+
 ```
 
 In Chrome or Edge, open `chrome://extensions` or `edge://extensions`, turn on developer mode, and load `.output/chrome-mv3` or `.output/edge-mv3` as an unpacked extension. In Firefox, open **about:debugging → This Firefox → Load Temporary Add-on** and select `.output/firefox-mv3/manifest.json`.
+
+For Brave and other desktop browsers based on Chromium 116 or later, run `pnpm build` and load `.output/chrome-mv3` from the browser’s extensions page. The browser must support Manifest V3 extensions and address-bar keywords. Enter-to-copy also requires offscreen documents.
 
 Firefox removes temporary installations when you restart the browser. Permanent installation in release Firefox requires Mozilla signing; a local build is not signed or published automatically. Keep the add-on ID `bar-translator@oovz` unchanged across upgrades so the browser recognizes its saved settings.
 
