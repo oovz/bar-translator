@@ -1,6 +1,6 @@
 {
   "name": "bar-translator",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "Quick translations from your browser address bar",
   "type": "module",
   "scripts": {
