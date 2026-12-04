@@ -6,7 +6,7 @@ If you find a bug, let us know what you expected, what happened, which browser a
 
 ## Set up
 
-You'll need Node.js 24.15 or later in the 24.x series and pnpm 12.14.0. The repository pins the package manager in `package.json` and the Node major version in `.node-version`.
+You'll need Node.js 26 LTS (26.12.1 or later) and pnpm 12.26.0. The repository pins the package manager in `package.json` and the Node major version in `.node-version`.
 
 ```bash
 pnpm install --frozen-lockfile

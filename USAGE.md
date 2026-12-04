@@ -147,7 +147,7 @@ Older versions keep their own settings, so changes do not pass between old and u
 
 ## Browser builds
 
-To install a local build, use Node.js 24.15 or later in the 24.x series and pnpm 12.14.0. Install dependencies, then build for your browser:
+To install a local build, use Node.js 26 LTS (26.12.1 or later) and pnpm 12.26.0. Install dependencies, then build for your browser:
 
 ```bash
 pnpm install --frozen-lockfile

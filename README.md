@@ -44,7 +44,7 @@ Your settings and API keys are stored on your device by default. If you choose *
 
 ## Build from source
 
-To try the code, you'll need Node.js 24.15+ (24.x) and pnpm 12.14.0:
+To try the code, you'll need Node.js 26 LTS (26.12.1 or later) and pnpm 12.26.0:
 
 ```bash
 git clone https://github.com/oovz/bar-translator.git
