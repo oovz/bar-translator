@@ -9,7 +9,7 @@ import { validateSetup } from '@/utils/instances';
 import type { TranslationSetup } from '@/src/types';
 import type { SetupUpdate } from '@/entrypoints/options/hooks/usePreferences';
 
-vi.mock('sortablejs', () => ({ default: { create: vi.fn(() => ({ destroy: vi.fn() })) } }));
+vi.mock('sortablejs', () => ({ default: { create: vi.fn(() => ({ destroy: vi.fn(), option: vi.fn() })) } }));
 vi.mock('@/utils/storage', () => ({ reconcileSetupAccess: vi.fn(async () => {}) }));
 let saved: TranslationSetup;
 let writes = 0;
@@ -75,19 +75,36 @@ it('moves a dragged last account to the front without displacing the intervening
     await waitFor(() => expect(saved.preferences.fallbackOrder).toEqual(['lingva', 'google-web', 'deepl']));
 });
 
-it('disables drag animation for reduced motion while preserving reordering', async () => {
+it('honors reduced motion changes while the list is open and preserves reordering', async () => {
     const original = Object.getOwnPropertyDescriptor(window, 'matchMedia');
-    Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => ({ matches: true })) });
+    const query = Object.assign(new EventTarget(), { matches: true });
+    Object.defineProperty(window, 'matchMedia', { configurable: true, value: vi.fn(() => query) });
+    const setReducedMotion = (matches: boolean) => {
+        query.matches = matches;
+        query.dispatchEvent(Object.assign(new Event('change'), { matches }));
+    };
     try {
         saved.preferences.fallbackOrder = ['google-web', 'deepl', 'lingva'];
         const view = render(<Harness />);
         const options = vi.mocked(Sortable.create).mock.calls.at(-1)![1]!;
         expect(window.matchMedia).toHaveBeenCalledWith('(prefers-reduced-motion: reduce)');
         expect(options.animation).toBe(0);
-        options.onEnd?.({ oldDraggableIndex: 2, newDraggableIndex: 0 } as Sortable.SortableEvent);
+        const sortable = vi.mocked(Sortable.create).mock.results.at(-1)!.value;
+        setReducedMotion(false);
+        expect(sortable.option).toHaveBeenLastCalledWith('animation', 170);
+        setReducedMotion(true);
+        expect(sortable.option).toHaveBeenLastCalledWith('animation', 0);
+        await act(async () => {
+            options.onEnd?.({ oldDraggableIndex: 2, newDraggableIndex: 0 } as Sortable.SortableEvent);
+        });
         await waitFor(() => expect(saved.preferences.fallbackOrder).toEqual(['lingva', 'google-web', 'deepl']));
         expect(Array.from(view.container.querySelectorAll('#instance-priority [data-id]')).map(element => element.getAttribute('data-id')))
             .toEqual(['lingva', 'google-web', 'deepl']);
+        expect(vi.mocked(Sortable.create).mock.results.at(-1)!.value).toBe(sortable);
+        const optionCalls = vi.mocked(sortable.option).mock.calls.length;
+        await act(() => view.unmount());
+        setReducedMotion(false);
+        expect(sortable.option).toHaveBeenCalledTimes(optionCalls);
     } finally {
         if (original) Object.defineProperty(window, 'matchMedia', original);
         else Reflect.deleteProperty(window, 'matchMedia');
@@ -148,15 +165,12 @@ it.each(['deepl', 'libretranslate'] as const)('uses Add to reopen and focus the 
     const key = scope.getByLabelText('apiKeyLabel') as HTMLInputElement;
     fireEvent.input(name, { target: { value: 'Unfinished account' } });
     fireEvent.input(key, { target: { value: 'draft-only-key' } });
-    expect(button(scope, addLabel).disabled).toBe(false);
-    fireEvent.click(button(scope, addLabel));
-    await waitFor(() => expect(document.activeElement).toBe(name));
-    expect(name.value).toBe('Unfinished account');
-    expect(key.value).toBe('draft-only-key');
-    const disclosure = button(scope, 'showServiceDetails');
+    const disclosure = button(scope, 'hide');
+    expect(disclosure.getAttribute('aria-expanded')).toBe('true');
     fireEvent.click(disclosure);
     expect(disclosure.getAttribute('aria-expanded')).toBe('false');
-    fireEvent.click(button(scope, addLabel));
+    expect(button(scope, addLabel)).toBe(disclosure);
+    fireEvent.click(disclosure);
     await waitFor(() => expect(document.activeElement).toBe(name));
     expect(disclosure.getAttribute('aria-expanded')).toBe('true');
     expect(scope.getAllByLabelText('instanceName')).toHaveLength(1);

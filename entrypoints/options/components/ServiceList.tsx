@@ -34,20 +34,24 @@ export function ServiceList({ setup, updateSetup }: ServiceListProps) {
     const row = (instance: TranslationInstance, index?: number) =>
         <ServiceRow key={instance.id} instance={instance} index={index} view={view} actions={actions} />;
 
-    return <div class="section" id="providers" tabIndex={-1}>
-        <div class="section-title">{t('sectionTranslationServices')}</div>
-        <div class="section-description">{t('servicesWorkflowDesc')}</div>
+    return <section class="section" id="providers" tabIndex={-1} aria-labelledby="services-heading">
+        <div class="section-heading">
+            <h2 class="section-title" id="services-heading">{t('sectionTranslationServices')}</h2>
+            <span class="active-count" aria-hidden="true">{t('activeProviderCount', [String(enabled.length)])}</span>
+        </div>
+        <p class="section-description">{t('servicesWorkflowDesc')}</p>
         {status && <div class="sr-only" aria-live="polite" aria-atomic="true">{status}</div>}
         {error && <div class="feedback feedback-error" role="alert">{error}</div>}
         {connectionFeedback && <ConnectionFeedback {...connectionFeedback} />}
-        <h3 class="service-group-title" id="activated-instances-heading">{t('activatedInstances')}</h3>
-        <ul class="service-list" id="instance-priority" aria-labelledby="activated-instances-heading" ref={serviceListRef}>
-            {enabled.map((instance, index) => row(instance, index))}
-        </ul>
-        {!enabled.length && <div class="feedback feedback-warning">{t('noServicesEnabled')}</div>}
+        <div class="settings-group service-group" key="active-services">
+            <ul class="service-list" id="instance-priority" aria-label={t('activatedInstances')} ref={serviceListRef}>
+                {enabled.map((instance, index) => row(instance, index))}
+            </ul>
+            {!enabled.length && <div class="feedback feedback-warning">{t('noServicesEnabled')}</div>}
+        </div>
         <h3 class="service-group-title" id="available-providers-heading">{t('availableProviders')}</h3>
         <ProviderCatalog view={view} actions={actions} />
-    </div>;
+    </section>;
 }
 
 function ConnectionFeedback({ connected, name }: { connected: boolean; name: string }) {

@@ -1,4 +1,30 @@
 {
+    "settingsSubtitle": {
+        "message": "Paramètres de traduction dans la barre d’adresse"
+    },
+    "shortcutPreview": {
+        "message": "Aperçu du raccourci dans la barre d’adresse"
+    },
+    "swapLanguages": {
+        "message": "Inverser les langues source et cible"
+    },
+    "swapNeedsSource": {
+        "message": "Choisissez une langue source pour pouvoir l’inverser"
+    },
+    "defaultLanguageCodes": {
+        "message": "Codes par défaut"
+    },
+    "activeProviderCount": {
+        "message": "Actifs : $1",
+        "placeholders": {
+            "1": {
+                "content": "$1"
+            }
+        }
+    },
+    "sectionBehavior": {
+        "message": "Comportement et stockage"
+    },
     "extName": {
         "message": "Bar Translator",
         "description": "Extension name"

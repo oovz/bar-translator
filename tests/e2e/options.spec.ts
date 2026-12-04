@@ -1,25 +1,38 @@
 import { test, expect } from './fixtures';
 import { addInstance, languageInput, message, openSettings, chooseLanguage, observeSettings } from './setup-ui';
 
-test('persists source and target language choices in the local setup', async ({ context, extensionId }) => {
+test('swaps fixed languages and persists both choices in the local setup', async ({ context, extensionId }) => {
     const page = await openSettings(context, extensionId);
+    const swap = page.getByRole('button', { name: await message(page, 'swapLanguages'), exact: true });
+    await expect(swap).toBeDisabled();
     await chooseLanguage(page, 'source', 'French');
     await chooseLanguage(page, 'target', 'Spanish');
+    await swap.click();
+    await expect(await languageInput(page, 'source')).toHaveValue('Spanish');
+    await expect(await languageInput(page, 'target')).toHaveValue('French');
+    const shortcut = page.getByRole('group', { name: await message(page, 'shortcutPreview'), exact: true });
+    await expect(shortcut).toContainText('es → fr');
     await page.reload();
-    await expect(await languageInput(page, 'source')).toHaveValue('French');
-    await expect(await languageInput(page, 'target')).toHaveValue('Spanish');
+    await expect(await languageInput(page, 'source')).toHaveValue('Spanish');
+    await expect(await languageInput(page, 'target')).toHaveValue('French');
 });
 
 test('persists regional language overrides', async ({ context, extensionId }) => {
     const page = await openSettings(context, extensionId);
-    const section = page.locator('.section', { hasText: await message(page, 'sectionRegionalDialects') });
-    const chinese = section.locator('.form-group', { hasText: `${await message(page, 'lang_zh')} (zh)` }).locator('select');
+    const disclosureName = await message(page, 'sectionRegionalDialects');
+    const chineseLabel = `${await message(page, 'lang_zh')} (zh)`;
+    const disclosure = page.getByRole('button', { name: disclosureName, exact: true });
+    const chinese = page.getByLabel(chineseLabel, { exact: true });
+    await expect(chinese).toBeHidden();
+    await disclosure.press('Enter');
     await chinese.selectOption('zh-TW');
+    await expect(disclosure).toHaveAccessibleDescription('zh → zh-TW');
     await observeSettings(page, async observer => {
-        const otherSection = observer.locator('.section', { hasText: await message(observer, 'sectionRegionalDialects') });
-        await expect(otherSection.locator('.form-group', { hasText: `${await message(observer, 'lang_zh')} (zh)` }).locator('select')).toHaveValue('zh-TW');
+        await observer.getByRole('button', { name: disclosureName, exact: true }).click();
+        await expect(observer.getByLabel(chineseLabel, { exact: true })).toHaveValue('zh-TW');
     });
     await page.reload();
+    await disclosure.click();
     await expect(chinese).toHaveValue('zh-TW');
 });
 

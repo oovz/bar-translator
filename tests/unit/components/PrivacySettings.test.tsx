@@ -23,10 +23,10 @@ describe('whole-setup storage settings', () => {
         const options = props();
         options.changeStorageType.mockRejectedValueOnce(new Error('Storage unavailable'));
         const view = render(<PrivacySettings {...options} />);
-        const select = view.getByLabelText('labelStorage') as HTMLSelectElement;
-        fireEvent.change(select, { target: { value: 'sync' } });
+        const sync = view.getByRole('button', { name: 'storageSync' });
+        fireEvent.click(sync);
         await view.findByRole('alert');
-        expect(select.value).toBe('local');
+        expect(view.getByRole('button', { name: 'storageLocal' }).getAttribute('aria-pressed')).toBe('true');
         expect(options.changeStorageType).toHaveBeenCalledWith('sync', undefined);
         fireEvent.click(view.getByText('retry'));
         await vi.waitFor(() => expect(view.queryByRole('alert')).toBeNull());
@@ -34,8 +34,12 @@ describe('whole-setup storage settings', () => {
     });
 
     it('disables storage selection while a change is pending', () => {
-        const view = render(<PrivacySettings {...props()} changingStorage />);
-        expect((view.getByLabelText('labelStorage') as HTMLSelectElement).disabled).toBe(true);
+        const options = props();
+        const view = render(<PrivacySettings {...options} changingStorage />);
+        const sync = view.getByRole('button', { name: 'storageSync' });
+        expect(sync.getAttribute('aria-disabled')).toBe('true');
+        fireEvent.click(sync);
+        expect(options.changeStorageType).not.toHaveBeenCalled();
     });
 
     it.each(['use-destination', 'replace-destination'] as const)('requires an explicit %s decision without exposing credentials', choice => {
@@ -85,10 +89,10 @@ describe('whole-setup storage settings', () => {
         const user = userEvent.setup();
         expect(view.getByText('storageLocalHint')).toBeTruthy();
         expect(view.queryByText('storageSyncWarning')).toBeNull();
-        await user.selectOptions(view.getByLabelText('labelStorage'), 'sync');
+        await user.click(view.getByRole('button', { name: 'storageSync' }));
         expect(view.getByText('storageSyncWarning')).toBeTruthy();
         expect(view.queryByText('storageLocalHint')).toBeNull();
-        await user.selectOptions(view.getByLabelText('labelStorage'), 'local');
+        await user.click(view.getByRole('button', { name: 'storageLocal' }));
         expect(view.getByText('storageLocalHint')).toBeTruthy();
         expect(view.queryByText('storageSyncWarning')).toBeNull();
     });
@@ -99,7 +103,9 @@ describe('whole-setup storage settings', () => {
         await user.tab();
         expect(document.activeElement).toBe(view.getByText('Before'));
         await user.tab();
-        expect(document.activeElement).toBe(view.getByLabelText('labelStorage'));
+        expect(document.activeElement).toBe(view.getByRole('button', { name: 'storageLocal' }));
+        await user.tab();
+        expect(document.activeElement).toBe(view.getByRole('button', { name: 'storageSync' }));
         await user.tab();
         expect(document.activeElement).toBe(view.getByText('After'));
     });

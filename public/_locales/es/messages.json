@@ -1,4 +1,30 @@
 {
+    "settingsSubtitle": {
+        "message": "Ajustes de traducción en la barra de direcciones"
+    },
+    "shortcutPreview": {
+        "message": "Vista previa del atajo en la barra de direcciones"
+    },
+    "swapLanguages": {
+        "message": "Intercambiar los idiomas de origen y destino"
+    },
+    "swapNeedsSource": {
+        "message": "Elige un idioma de origen para intercambiarlo"
+    },
+    "defaultLanguageCodes": {
+        "message": "Códigos predeterminados"
+    },
+    "activeProviderCount": {
+        "message": "Activos: $1",
+        "placeholders": {
+            "1": {
+                "content": "$1"
+            }
+        }
+    },
+    "sectionBehavior": {
+        "message": "Comportamiento y almacenamiento"
+    },
     "extName": {
         "message": "Bar Translator"
     },

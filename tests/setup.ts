@@ -10,6 +10,7 @@ const browserMock = {
         onRemoved: { addListener: vi.fn(), removeListener: vi.fn() },
     },
     i18n: {
+        getUILanguage: vi.fn(() => 'en-US'),
         getMessage: vi.fn((key: string) => key),
     },
     storage: {

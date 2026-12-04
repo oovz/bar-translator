@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'preact/hooks';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'preact/hooks';
 import Sortable from 'sortablejs';
 import { t } from '@/utils/i18n';
 import { createInstance, getInstanceName, getInstanceOrder } from '@/utils/instances';
@@ -102,38 +102,110 @@ export function useInstanceSelection(setup: TranslationSetup, requestFocus: (req
         if (providerId === 'deepl') setReplacedDefault(unusedDefault);
         setDrafts(current => ({ ...current, [providerId]: instance }));
         setExpanded(instance.id, true);
+        requestFocus({ editorId: instance.id });
     };
     return { expandedIds, setExpanded, blockedIds, setBlocked, drafts, closeDraft, replacedDefault, add };
 }
 
+const priorityMotion = { duration: 170, easing: 'cubic-bezier(0.23, 1, 0.32, 1)' };
+
 export function useInstancePriority(enabledIds: string[], updateSetup: ServiceListProps['updateSetup']) {
     const serviceListRef = useRef<HTMLUListElement>(null);
-    const move = (id: string, offset: number) => {
-        void updateSetup(current => moveInstance(current, id, offset));
+    const latest = useRef({ enabledIds, updateSetup });
+    latest.current = { enabledIds, updateSetup };
+    const motion = usePriorityMotion(serviceListRef, enabledIds);
+    const move = (id: string, offset: number, animate: boolean) => {
+        const clear = motion.prepare(animate);
+        void updateSetup(current => moveInstance(current, id, offset)).then(saved => {
+            if (!saved) clear?.();
+        });
     };
 
     useEffect(() => {
-        if (!serviceListRef.current) return;
-        const reduceMotion = typeof window !== 'undefined' && typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-        const sortable = Sortable.create(serviceListRef.current, {
-            animation: reduceMotion ? 0 : 150, handle: '.drag-handle', ghostClass: 'sortable-ghost', dragClass: 'sortable-drag',
+        const list = serviceListRef.current;
+        if (!list) return;
+        const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+        const animationDuration = (matches: boolean) => matches ? 0 : priorityMotion.duration;
+        const sortable = Sortable.create(list, {
+            animation: animationDuration(Boolean(reducedMotion?.matches)), easing: priorityMotion.easing,
+            handle: '.drag-handle', ghostClass: 'sortable-ghost', dragClass: 'sortable-drag',
             draggable: '.service-item.enabled',
+            onChoose: motion.cancel,
             onEnd(event) {
                 const from = event.oldDraggableIndex;
                 const to = event.newDraggableIndex;
                 if (from === undefined || to === undefined || from === to) return;
-                const snapshot = [...enabledIds];
+                const snapshot = [...latest.current.enabledIds];
                 const [moved] = snapshot.splice(from, 1);
                 if (!moved) return;
                 snapshot.splice(to, 0, moved);
-                void updateSetup(current => reorderEnabledInstances(current, snapshot));
+                void latest.current.updateSetup(current => reorderEnabledInstances(current, snapshot)).then(saved => {
+                    if (!saved && list.isConnected) sortable.sort(latest.current.enabledIds);
+                });
             },
         });
-        return () => sortable.destroy();
-    }, [enabledIds, updateSetup]);
+        const updateMotion = (event: MediaQueryListEvent) => {
+            sortable.option('animation', animationDuration(event.matches));
+            if (event.matches) motion.cancel();
+        };
+        reducedMotion?.addEventListener('change', updateMotion);
+        return () => {
+            reducedMotion?.removeEventListener('change', updateMotion);
+            sortable.destroy();
+        };
+    }, []);
 
     return { serviceListRef, move };
+}
+
+function usePriorityMotion(listRef: { current: HTMLUListElement | null }, enabledIds: readonly string[]) {
+    const pending = useRef<{ ids: readonly string[]; positions: Map<Element, number> } | null>(null);
+    const animations = useRef(new WeakMap<Element, Animation>());
+    const rows = () => Array.from(listRef.current?.children ?? []);
+    const cancelAnimations = (items: Element[]) => {
+        for (const row of items) animations.current.get(row)?.cancel();
+    };
+    const cancel = () => {
+        pending.current = null;
+        cancelAnimations(rows());
+    };
+    const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+    const prepare = (animate: boolean) => {
+        if (!animate || reduceMotion()) {
+            cancel();
+            return;
+        }
+        const request = { ids: enabledIds, positions: new Map(rows().map(row => [row, row.getBoundingClientRect().top])) };
+        pending.current = request;
+        return () => {
+            if (pending.current === request) pending.current = null;
+        };
+    };
+
+    useLayoutEffect(() => {
+        const request = pending.current;
+        if (!request || (enabledIds.length === request.ids.length && enabledIds.every((id, index) => id === request.ids[index]))) return;
+        pending.current = null;
+        const items = rows();
+        cancelAnimations(items);
+        if (reduceMotion()) return;
+
+        // Invert the committed layout change before paint and let each row settle into its new position.
+        const offsets = items.map(row => {
+            const top = row.getBoundingClientRect().top;
+            return [row, (request.positions.get(row) ?? top) - top] as const;
+        });
+        for (const [row, offset] of offsets) {
+            if (offset === 0) continue;
+            animations.current.set(row, row.animate(
+                [{ transform: `translateY(${offset}px)` }, { transform: 'none' }],
+                priorityMotion,
+            ));
+        }
+    }, [enabledIds]);
+
+    return { prepare, cancel };
 }
 
 interface RemovalContext {

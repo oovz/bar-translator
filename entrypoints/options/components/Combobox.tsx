@@ -2,6 +2,7 @@ import { useState, useRef, useEffect, useId } from 'preact/hooks';
 import type { TargetedKeyboardEvent } from 'preact';
 import { t } from '@/utils/i18n';
 import type { LanguageInfo } from '@/src/types';
+import { Chevron } from './Icons';
 
 interface ComboboxProps {
     id?: string;
@@ -23,6 +24,7 @@ export function Combobox({ id, value, options, onChange, placeholder }: Combobox
             onClick={event => { if (!state.isOpen) state.open(event.currentTarget); }}
             onInput={event => state.search(event.currentTarget.value)}
             onKeyDown={event => handleComboboxKey(event, state)} onBlur={state.close} />
+        <Chevron expanded={state.isOpen} />
         {state.isOpen && <LanguageOptions id={listId} options={state.options} value={value}
             highlighted={state.highlighted} onSelect={state.select} />}
     </div>;
@@ -89,7 +91,7 @@ function LanguageOptions({ id, options, value, highlighted, onSelect }: {
     const activeRef = useRef<HTMLDivElement>(null);
     useEffect(() => { activeRef.current?.scrollIntoView?.({ block: 'nearest' }); }, [highlighted]);
     return <div class="combobox-dropdown" id={id} role="listbox">
-        {options.length === 0 && <div class="combobox-option" style={{ color: 'var(--text-secondary)', cursor: 'default' }}>
+        {options.length === 0 && <div class="combobox-empty">
             {t('noResults')}
         </div>}
         {options.map(option => <div key={option.code} id={`${id}-${option.code}`} role="option"

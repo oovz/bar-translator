@@ -24,10 +24,13 @@ it.each(['en', 'es', 'fr', 'ja', 'ko', 'zh_CN', 'zh_TW'])('renders provider desc
     expect(google.querySelector('.service-disclosure')).toBeNull();
     const deepl = view.container.querySelector<HTMLElement>('#available-providers [data-catalog-provider="deepl"]')!;
     expect(deepl.textContent).toContain(messages.deepLProviderDescription?.message);
-    fireEvent.click(deepl.querySelector('[data-action="add-provider"]')!);
-    const details = deepl.querySelector<HTMLButtonElement>('.service-disclosure')!;
-    expect(details.getAttribute('aria-label')).toBe(messages.showServiceDetails?.message.replace('$1', 'DeepL'));
+    const details = deepl.querySelector<HTMLButtonElement>('[data-action="add-provider"]')!;
+    expect(details.textContent).toBe(messages.addProvider?.message);
+    const chevron = details.querySelector('.disclosure-chevron');
+    expect(chevron).not.toBeNull();
+    fireEvent.click(details);
+    expect(details.textContent).toBe(messages.hide?.message);
     expect(details.getAttribute('aria-expanded')).toBe('true');
-    expect(details.querySelector('.disclosure-chevron')).not.toBeNull();
+    expect(details.querySelector('.disclosure-chevron')).toBe(chevron);
     expect(view.container.textContent).not.toMatch(/googleProviderDescription|deepLProviderDescription|showServiceDetails/);
 });

@@ -97,7 +97,8 @@ describe('whole-setup settings application', () => {
         const deepL = state.setup.instances.find(instance => instance.providerId === 'deepl')!;
         if (deepL.providerId === 'deepl') { deepL.name = 'Work'; deepL.credential = { key: 'external-key', validated: false }; }
         listener({ 'setup-v2': { newValue: 'revision' } }, 'local');
-        await view.findByText('Work');
+        const services = await view.findByRole('region', { name: 'sectionTranslationServices' });
+        await within(services).findByText('Work');
         fireEvent.click(within(view.container.querySelector('[data-id="deepl"]')! as HTMLElement).getByRole('button', { name: 'showServiceDetails' }));
         expect((view.getByLabelText('apiKeyLabel') as HTMLInputElement).value).toBe('external-key');
         view.unmount();
@@ -124,15 +125,16 @@ describe('whole-setup settings application', () => {
         vi.mocked(switchSetupStorage).mockReturnValueOnce(new Promise(resolve => { finish = resolve; }));
         const view = render(<App />);
         await view.findByText('privacyDesc');
-        const select = view.getByLabelText('labelStorage') as HTMLSelectElement;
-        fireEvent.change(select, { target: { value: 'sync' } });
-        await waitFor(() => expect(select.disabled).toBe(true));
-        expect(select.value).toBe('local');
+        const sync = view.getByRole('button', { name: 'storageSync' });
+        const local = view.getByRole('button', { name: 'storageLocal' });
+        fireEvent.click(sync);
+        await waitFor(() => expect(sync.getAttribute('aria-disabled')).toBe('true'));
+        expect(local.getAttribute('aria-pressed')).toBe('true');
         expect(addProvider(view).matches(':disabled')).toBe(true);
         state = { ...state, storageType: 'sync' };
         finish(structuredClone(state));
-        await waitFor(() => expect(select.value).toBe('sync'));
-        expect(select.disabled).toBe(false);
+        await waitFor(() => expect(sync.getAttribute('aria-pressed')).toBe('true'));
+        expect(sync.getAttribute('aria-disabled')).toBe('false');
     });
 
     it('keeps an active setup usable while presenting a storage conflict without silently resolving it', async () => {
@@ -141,9 +143,9 @@ describe('whole-setup settings application', () => {
         vi.mocked(switchSetupStorage).mockResolvedValueOnce({ ...state, conflict: { token: 'revision', source: state.setup, destination, destinationStorage: 'sync', reason: 'switch' } });
         const view = render(<App />);
         await view.findByText('privacyDesc');
-        fireEvent.change(view.getByLabelText('labelStorage'), { target: { value: 'sync' } });
+        fireEvent.click(view.getByRole('button', { name: 'storageSync' }));
         await view.findByRole('region', { name: 'setupConflictTitle' });
-        expect((view.getByLabelText('labelStorage') as HTMLSelectElement).value).toBe('local');
+        expect(view.getByRole('button', { name: 'storageLocal' }).getAttribute('aria-pressed')).toBe('true');
         expect(addProvider(view).matches(':disabled')).toBe(false);
         expect(switchSetupStorage).toHaveBeenCalledTimes(1);
         fireEvent.click(view.getByText('useSavedSetup'));
@@ -170,11 +172,12 @@ describe('whole-setup settings application', () => {
         const before = structuredClone(state.setup);
         const view = render(<App />);
         await view.findByText('setupMigrationPending');
-        expect(view.getByText('Existing account')).toBeTruthy();
+        const services = view.getByRole('region', { name: 'sectionTranslationServices' });
+        expect(within(services).getByText('Existing account')).toBeTruthy();
         expect((view.getByLabelText('enableCopy') as HTMLInputElement).checked).toBe(true);
         const editing = addProvider(view);
         expect(editing.matches(':disabled')).toBe(true);
-        expect((view.getByLabelText('labelStorage') as HTMLSelectElement).disabled).toBe(false);
+        expect(view.getByRole('button', { name: 'storageLocal' }).getAttribute('aria-disabled')).toBe('false');
         expect(view.container.textContent).not.toContain(state.migrationError);
         expect(updateSetup).not.toHaveBeenCalled();
         expect(switchSetupStorage).not.toHaveBeenCalled();
@@ -183,8 +186,8 @@ describe('whole-setup settings application', () => {
         await waitFor(() => expect(view.queryByText('setupMigrationPending')).toBeNull());
         expect(retrySetupMigration).toHaveBeenCalledTimes(1);
         expect(editing.matches(':disabled')).toBe(false);
-        expect((view.getByLabelText('labelStorage') as HTMLSelectElement).disabled).toBe(false);
-        expect(view.getByText('Existing account')).toBeTruthy();
+        expect(view.getByRole('button', { name: 'storageLocal' }).getAttribute('aria-disabled')).toBe('false');
+        expect(within(services).getByText('Existing account')).toBeTruthy();
         expect(state.setup).toEqual(before);
     });
 
@@ -199,10 +202,10 @@ describe('whole-setup settings application', () => {
         });
         const view = render(<App />);
         await view.findByText('setupMigrationPending');
-        const select = view.getByLabelText('labelStorage') as HTMLSelectElement;
-        expect(select.disabled).toBe(false);
-        fireEvent.change(select, { target: { value: 'local' } });
-        await waitFor(() => expect(select.value).toBe('local'));
+        const local = view.getByRole('button', { name: 'storageLocal' });
+        expect(local.getAttribute('aria-disabled')).toBe('false');
+        fireEvent.click(local);
+        await waitFor(() => expect(local.getAttribute('aria-pressed')).toBe('true'));
         expect(view.queryByText('setupMigrationPending')).toBeNull();
         expect(addProvider(view).matches(':disabled')).toBe(false);
         expect(state.setup).toEqual(previous);
@@ -212,6 +215,7 @@ describe('whole-setup settings application', () => {
     it('saves and clears a regional dialect without discarding another language override', async () => {
         state.setup.preferences.languageOverrides = { zh: 'zh-TW' };
         const view = render(<App />);
+        fireEvent.click(await view.findByRole('button', { name: 'sectionRegionalDialects' }));
         const select = await view.findByRole('combobox', { name: 'lang_pt (pt)' }) as HTMLSelectElement;
         expect(within(select).getByRole('option', { name: 'lang_variant_brazil' })).toHaveProperty('value', 'pt-BR');
         fireEvent.change(select, { target: { value: 'pt-BR' } });
@@ -224,6 +228,7 @@ describe('whole-setup settings application', () => {
 
     it('shows save failures as alerts while leaving successfully loaded settings free of error alerts', async () => {
         const view = render(<App />);
+        fireEvent.click(await view.findByRole('button', { name: 'sectionRegionalDialects' }));
         const select = await view.findByRole('combobox', { name: 'lang_pt (pt)' });
         expect(view.queryByRole('alert')).toBeNull();
         vi.mocked(updateSetup).mockRejectedValueOnce(new Error('Storage unavailable'));

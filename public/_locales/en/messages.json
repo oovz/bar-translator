@@ -1,4 +1,30 @@
 {
+    "settingsSubtitle": {
+        "message": "Address-bar translation settings"
+    },
+    "shortcutPreview": {
+        "message": "Address bar shortcut preview"
+    },
+    "swapLanguages": {
+        "message": "Swap source and target languages"
+    },
+    "swapNeedsSource": {
+        "message": "Select a fixed source language to swap"
+    },
+    "defaultLanguageCodes": {
+        "message": "Default codes"
+    },
+    "activeProviderCount": {
+        "message": "$1 active",
+        "placeholders": {
+            "1": {
+                "content": "$1"
+            }
+        }
+    },
+    "sectionBehavior": {
+        "message": "Behavior & storage"
+    },
     "extName": {
         "message": "Bar Translator",
         "description": "Extension name"
@@ -14,7 +40,7 @@
         "message": "Settings"
     },
     "sectionDefaultLanguages": {
-        "message": "Default Languages"
+        "message": "Languages"
     },
     "labelSource": {
         "message": "Source"
@@ -23,7 +49,7 @@
         "message": "Target"
     },
     "sectionRegionalDialects": {
-        "message": "Regional Dialects"
+        "message": "Regional dialects"
     },
     "regionalDialectsDesc": {
         "message": "Choose which specific variant to use when typing short codes (e.g., 'zh' → 'zh-TW')."
@@ -37,7 +63,7 @@
         }
     },
     "sectionTranslationServices": {
-        "message": "Translation Services"
+        "message": "Translation services"
     },
     "activatedInstances": {
         "message": "Activated instances"
@@ -46,7 +72,7 @@
         "message": "Available providers"
     },
     "primary": {
-        "message": "PRIMARY"
+        "message": "Primary"
     },
     "free": {
         "message": "Free"

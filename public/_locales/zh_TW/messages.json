@@ -1,4 +1,30 @@
 {
+    "settingsSubtitle": {
+        "message": "網址列翻譯設定"
+    },
+    "shortcutPreview": {
+        "message": "網址列快速指令預覽"
+    },
+    "swapLanguages": {
+        "message": "交換來源語言和目標語言"
+    },
+    "swapNeedsSource": {
+        "message": "選擇來源語言後即可交換"
+    },
+    "defaultLanguageCodes": {
+        "message": "預設語言代碼"
+    },
+    "activeProviderCount": {
+        "message": "$1 個已啟用",
+        "placeholders": {
+            "1": {
+                "content": "$1"
+            }
+        }
+    },
+    "sectionBehavior": {
+        "message": "行為與儲存"
+    },
     "extName": {
         "message": "Bar Translator"
     },

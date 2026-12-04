@@ -401,8 +401,8 @@ describe('translation instances', () => {
         fireEvent.click(row(view, added.id).getByRole('button', { name: /^(enableInstance|disableInstance)$/ }));
         expect(chrome.permissions.request).toHaveBeenCalledWith({ origins: provider === 'deepl'
             ? ['https://api-free.deepl.com/*', 'https://api.deepl.com/*'] : ['https://libretranslate.com/*'] });
-        await waitFor(() => expect(saved.preferences.fallbackOrder).toEqual(['google-web', added.id]));
-        expect(activated.contains(view.container.querySelector(`[data-id="${added.id}"]`))).toBe(true);
+        await waitFor(() => expect(activated.contains(view.container.querySelector(`[data-id="${added.id}"]`))).toBe(true));
+        expect(saved.preferences.fallbackOrder).toEqual(['google-web', added.id]);
     });
 
     it.each(['renamed', 'credentialed', 'activated'] as const)('preserves a default DeepL slot %s by another page during setup', async change => {
@@ -765,7 +765,7 @@ describe('translation instances', () => {
         expect(view.getByText('permissionDenied')).toBeTruthy();
         expect(saved).toEqual(before);
         expect(origins.size).toBe(0);
-        expect((grant as HTMLButtonElement).disabled).toBe(false);
+        await waitFor(() => expect((grant as HTMLButtonElement).disabled).toBe(false));
         expect(testInstance).not.toHaveBeenCalled();
     });
 

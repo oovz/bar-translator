@@ -126,10 +126,14 @@ test('grants provider access and translates through the Firefox address bar', { 
     assertRequests(2, ['Hello', 'hello firefox']);
 
     diagnostics.phase = 'language override';
-    const traditional = await driver.findElement(By.xpath('//select[option[@value="zh-TW"]]/option[@value="zh-TW"]'));
+    await (await element('button[aria-controls="regional-dialects"]')).click();
+    const dialectPanel = await element('#regional-dialects');
+    await wait(() => driver.executeScript('return arguments[0].getAnimations().length === 0;', dialectPanel),
+        'regional dialects did not finish opening');
+    const traditional = await element('#language-variant-zh option[value="zh-TW"]');
     await traditional.click();
     await browser.observeSaved(async () =>
-        await (await driver.findElement(By.xpath('//select[option[@value="zh-TW"]]'))).getAttribute('value') === 'zh-TW');
+        await (await element('#language-variant-zh')).getAttribute('value') === 'zh-TW');
     await browser.typeOmnibox('t zh language override');
     await wait(async () => (await browser.omniboxRows()).some(row => row.title === OVERRIDE_TRANSLATION),
         'language override translation did not complete');

@@ -71,8 +71,7 @@ export async function enabledIds(page: Page) {
 }
 
 export async function languageInput(page: Page, which: 'source' | 'target') {
-    return page.locator('.section', { hasText: await message(page, 'sectionDefaultLanguages') })
-        .locator('.form-group input').nth(which === 'source' ? 0 : 1);
+    return page.getByRole('combobox', { name: await message(page, which === 'source' ? 'labelSource' : 'labelTarget'), exact: true });
 }
 
 /** Observe persistence through another settings page before reloading the editor. */

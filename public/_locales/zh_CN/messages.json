@@ -1,4 +1,30 @@
 {
+    "settingsSubtitle": {
+        "message": "地址栏翻译设置"
+    },
+    "shortcutPreview": {
+        "message": "地址栏快捷指令预览"
+    },
+    "swapLanguages": {
+        "message": "交换源语言和目标语言"
+    },
+    "swapNeedsSource": {
+        "message": "选择源语言后即可交换"
+    },
+    "defaultLanguageCodes": {
+        "message": "默认语言代码"
+    },
+    "activeProviderCount": {
+        "message": "$1 个已启用",
+        "placeholders": {
+            "1": {
+                "content": "$1"
+            }
+        }
+    },
+    "sectionBehavior": {
+        "message": "行为和存储"
+    },
     "extName": {
         "message": "Bar Translator"
     },

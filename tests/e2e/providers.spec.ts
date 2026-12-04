@@ -26,18 +26,14 @@ test('starts with Google Web and offers the remaining providers', async ({ conte
         const key = draft.row.getByLabel(await message(page, 'apiKeyLabel'), { exact: true });
         await name.fill('Unfinished account');
         await key.fill('draft-only-key');
-        const add = choice.getByRole('button', { name: await message(page, 'addProvider'), exact: true });
-        await expect(add).toBeEnabled();
-        await add.click();
-        await expect(name).toBeFocused();
-        await expect(key).toHaveValue('draft-only-key');
-        const disclosure = choice.locator('.service-disclosure');
+        const disclosure = choice.locator('[data-action="add-provider"]');
+        await expect(disclosure).toBeEnabled();
         await expect(disclosure).toHaveAttribute('aria-expanded', 'true');
         await expect(disclosure.locator('.disclosure-chevron')).toBeVisible();
         await disclosure.click();
         await expect(disclosure).toHaveAttribute('aria-expanded', 'false');
         await expect(name).not.toBeVisible();
-        await add.click();
+        await disclosure.click();
         await expect(name).toBeFocused();
         await expect(name).toHaveValue('Unfinished account');
         await expect(key).toHaveValue('draft-only-key');
@@ -211,7 +207,7 @@ test('releases a shared custom-host grant only after the final enabled instance 
     await expect(first.row).toHaveClass(/\bdisabled-item\b/);
 });
 
-test('persists successive instance reorders', async ({ context, extensionId }) => {
+test('persists successive instance reorders while another tab saves settings', async ({ context, extensionId }) => {
     const page = await openSettings(context, extensionId, true);
     await page.setViewportSize({ width: 1100, height: 1000 });
     const lingvaCatalog = page.locator('#available-providers [data-catalog-provider="lingva"]');
@@ -223,6 +219,8 @@ test('persists successive instance reorders', async ({ context, extensionId }) =
     const deepl = await addInstance(page, 'deepl');
     await nameAndKey(page, deepl.row, 'Reordered account', 'reorder-fixture:fx');
     await setEnabled(deepl.row, true);
+    const otherTab = await openSettings(context, extensionId, true);
+    await page.bringToFront();
     const handle = deepl.row.locator('.drag-handle');
     await handle.hover();
     const origin = await handle.boundingBox();
@@ -230,6 +228,11 @@ test('persists successive instance reorders', async ({ context, extensionId }) =
     if (!origin || !preceding) throw new Error('Both reorder targets must be visible.');
     await page.mouse.move(origin.x + origin.width / 2, origin.y + origin.height / 2);
     await page.mouse.down();
+    await page.mouse.move(origin.x + 5, origin.y - 12, { steps: 10 });
+    await expect(deepl.row).toHaveClass(/sortable-ghost/);
+    await otherTab.locator('#enable-copy').evaluate(input => (input as HTMLInputElement).click());
+    await expect(page.locator('#enable-copy')).toBeChecked();
+    await expect(deepl.row).toHaveClass(/sortable-ghost/);
     await page.mouse.move(origin.x + 5, preceding.y + 5, { steps: 30 });
     await expect(page.locator('.service-item.enabled').nth(1)).toHaveAttribute('data-id', deepl.id);
     await page.mouse.up();
@@ -407,8 +410,20 @@ test('keeps simultaneous provider drafts and saved editors independent', async (
     page.on('request', request => { if (/^https?:/.test(request.url())) requests.push(request.url()); });
     const nameLabel = await message(page, 'instanceName');
     const keyLabel = await message(page, 'apiKeyLabel');
+    const catalogChoice = page.locator('[data-catalog-provider="deepl"]');
+    const catalogName = catalogChoice.locator('.service-name');
+    const fixedName = page.locator('[data-catalog-provider="lingva"] .service-name');
+    const namePosition = await fixedName.boundingBox();
+    expect((await catalogName.boundingBox())?.x).toBe(namePosition?.x);
+    const trigger = catalogChoice.locator('[data-action="add-provider"]');
+    await expect(trigger.locator('.disclosure-chevron')).toBeVisible();
     const deep = await addInstance(page, 'deepl');
-    await deep.row.getByLabel(nameLabel, { exact: true }).fill('Personal draft');
+    await expect(trigger).toHaveAttribute('aria-expanded', 'true');
+    await expect(trigger.locator('.disclosure-chevron')).toBeVisible();
+    const draftName = deep.row.getByLabel(nameLabel, { exact: true });
+    await expect(draftName).toBeFocused();
+    expect((await catalogName.boundingBox())?.x).toBe(namePosition?.x);
+    await draftName.fill('Personal draft');
     await deep.row.getByLabel(keyLabel, { exact: true }).fill('personal-draft:fx');
     const discarded = await addInstance(page, 'libretranslate');
     await discarded.row.getByLabel(nameLabel, { exact: true }).fill('Discard this only');

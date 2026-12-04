@@ -5,6 +5,7 @@ import { getInstanceName, supportsMultipleInstances } from '@/utils/instances';
 import { getInstanceOrigins } from '@/utils/permissions';
 import type { DeepLInstance, TranslationInstance, TranslationSetup } from '@/src/types';
 import { InstanceEditor } from './InstanceEditor';
+import { Chevron, Icon } from './Icons';
 import { needsCredential, instanceTier } from './instance-model';
 import type { ConfigurableInstance, FocusRequest, ServiceListProps } from './instance-model';
 
@@ -24,7 +25,7 @@ export interface ServiceRowView {
 export interface ServiceRowActions {
     releaseAccess: (instance: TranslationInstance) => Promise<void>;
     grantAccess: (instance: TranslationInstance) => void;
-    move: (id: string, offset: number) => void;
+    move: (id: string, offset: number, animate: boolean) => void;
     add: (provider: 'deepl' | 'libretranslate') => void;
     setExpanded: (id: string, expanded: boolean) => void;
     toggle: (instance: TranslationInstance) => void;
@@ -42,14 +43,6 @@ interface ServiceRowProps {
     actions: ServiceRowActions;
 }
 
-export function DisclosureChevron({ expanded }: { expanded: boolean }) {
-    return <span class="disclosure-chevron" aria-hidden="true" data-expanded={expanded}>
-        <svg viewBox="0 0 16 16" width="16" height="16" focusable="false">
-            <path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-    </span>;
-}
-
 export function ServiceRow({ instance, index, view, actions }: ServiceRowProps) {
     const { setup, access, enabled, expandedIds, busy } = view;
     const { setExpanded } = actions;
@@ -62,13 +55,20 @@ export function ServiceRow({ instance, index, view, actions }: ServiceRowProps) 
     const presentation = { instance, index, isEnabled, name, ready };
     return <li key={instance.id} tabIndex={-1} class={`service-item ${isEnabled ? 'enabled' : 'disabled-item'}`} data-id={instance.id} data-provider={instance.providerId}>
         <div class="service-row">
-            {index !== undefined && <><span class="drag-handle" title={t('dragToReorder')}>⋮⋮</span><span class="service-index">{index + 1}</span></>}
+            {index !== undefined && <>
+                <span class="drag-handle" title={t('dragToReorder')} aria-hidden="true">
+                    <svg viewBox="0 0 12 16" width="12" height="16" focusable="false" fill="currentColor">
+                        <path d="M2 3h2v2H2zm6 0h2v2H8zM2 7h2v2H2zm6 0h2v2H8zm-6 4h2v2H2zm6 0h2v2H8z" />
+                    </svg>
+                </span>
+                <span class="service-index" data-primary={index === 0}>{index + 1}</span>
+            </>}
             {configurable
                 ? <button class="service-disclosure" aria-label={t('showServiceDetails', [name])} aria-expanded={Boolean(expandedIds[instance.id])}
                     aria-controls={`instance-panel-${instance.id}`} aria-describedby={`instance-summary-${instance.id}`} disabled={catalogOwns(instance.id, view) || busy === instance.id}
                     onClick={() => setExpanded(instance.id, !expandedIds[instance.id])}>
+                    <Chevron expanded={Boolean(expandedIds[instance.id])} />
                     <ServiceInfo {...presentation} view={view} />
-                    <DisclosureChevron expanded={Boolean(expandedIds[instance.id])} />
                 </button>
                 : <ServiceInfo {...presentation} view={view} />}
             <ServiceActions {...presentation} view={view} actions={actions} sharedGrant={sharedGrant}
@@ -118,16 +118,13 @@ type ServiceInfoProps = RowPresentation & { view: ServiceRowView };
 
 function ServiceInfo(props: ServiceInfoProps) {
     return <span class="service-info" id={`instance-summary-${props.instance.id}`}>
-        <ServiceHeading {...props} />
+        <span class="service-heading">
+            <span class="service-name">{props.name}</span>
+            {props.index === 0 && <span class="badge badge-primary">{t('primary')}</span>}
+            <InstanceStatus {...props} />
+        </span>
         <InstanceDescription {...props} />
         <EndpointWarning {...props} />
-        <InstanceStatus {...props} />
-    </span>;
-}
-
-function ServiceHeading({ name, index }: ServiceInfoProps) {
-    return <span class="service-heading"><span class="service-name">{name}</span>
-        {index === 0 && <span class="badge badge-primary">{t('primary')}</span>}
     </span>;
 }
 
@@ -157,11 +154,13 @@ function EndpointWarning({ instance, view }: ServiceInfoProps) {
 }
 
 function InstanceStatus({ instance, isEnabled, ready }: ServiceInfoProps) {
-    if (needsCredential(instance)) return <span class="setting-hint service-status">{t('keyNeeded')}</span>;
-    if (!isEnabled) return <span class="setting-hint">{t('serviceOff')}</span>;
-    if (!ready) return <span class="setting-hint service-status">{t('providerPermissionRequired')}</span>;
-    if (!('credential' in instance)) return <span class="setting-hint">{t('providerReady')}</span>;
-    return <span class="setting-hint">{instance.credential?.validated ? t('valid') : t('serviceNotTested')}</span>;
+    if (needsCredential(instance)) return <span class="service-status" data-tone="warning">{t('keyNeeded')}</span>;
+    if (!isEnabled) return <span class="service-status">{t('serviceOff')}</span>;
+    if (!ready) return <span class="service-status" data-tone="warning">{t('providerPermissionRequired')}</span>;
+    if (!('credential' in instance)) return <span class="service-status" data-tone="success">{t('providerReady')}</span>;
+    return <span class="service-status" data-tone={instance.credential?.validated ? 'success' : undefined}>
+        {t(instance.credential?.validated ? 'valid' : 'serviceNotTested')}
+    </span>;
 }
 
 type ServiceActionsProps = RowPresentation & {
@@ -188,7 +187,7 @@ function AccessActions({ instance, isEnabled, name, view, actions, sharedGrant }
         ? <button class="btn btn-sm" disabled={busy !== null || catalogOwns(instance.id, view) || view.blockedIds[instance.id]} onClick={() => void actions.releaseAccess(instance)}>{t('removeAccess')}</button>
         : null;
     if (access[instance.id]) return null;
-    return <button class="btn btn-sm" disabled={busy !== null || catalogOwns(instance.id, view) || view.blockedIds[instance.id]}
+    return <button class="btn btn-sm btn-warning" disabled={busy !== null || catalogOwns(instance.id, view) || view.blockedIds[instance.id]}
         data-action="grant-access" aria-label={t('grantInstanceAccess', [name])}
         onClick={() => actions.grantAccess(instance)}>{t('grantAccess')}</button>;
 }
@@ -196,10 +195,10 @@ function AccessActions({ instance, isEnabled, name, view, actions, sharedGrant }
 function ReorderActions({ instance, isEnabled, name, view, actions }: ServiceActionsProps) {
     if (!isEnabled) return null;
     const position = view.enabled.findIndex(candidate => candidate.id === instance.id);
-    return <>
-        <button class="btn btn-sm" aria-label={t('moveInstanceUp', [name])} disabled={position === 0 || view.busy !== null || view.blockedIds[instance.id]} onClick={() => actions.move(instance.id, -1)}>↑</button>
-        <button class="btn btn-sm" aria-label={t('moveInstanceDown', [name])} disabled={position === view.enabled.length - 1 || view.busy !== null || view.blockedIds[instance.id]} onClick={() => actions.move(instance.id, 1)}>↓</button>
-    </>;
+    return <span class="reorder-buttons">
+        <button class="btn btn-icon" aria-label={t('moveInstanceUp', [name])} disabled={position === 0 || view.busy !== null || view.blockedIds[instance.id]} onClick={event => actions.move(instance.id, -1, event.detail > 0)}><Icon name="up" /></button>
+        <button class="btn btn-icon" aria-label={t('moveInstanceDown', [name])} disabled={position === view.enabled.length - 1 || view.busy !== null || view.blockedIds[instance.id]} onClick={event => actions.move(instance.id, 1, event.detail > 0)}><Icon name="down" /></button>
+    </span>;
 }
 
 
@@ -213,9 +212,9 @@ function ToggleAction({ instance, isEnabled, name, view, actions }: ServiceActio
 function DeleteAction({ instance, name, view, confirming, setConfirming, deleteTrigger }: ServiceActionsProps) {
     if (confirming) return null;
     const blocked = view.busy !== null || catalogOwns(instance.id, view) || view.blockedIds[instance.id];
-    return <button ref={deleteTrigger} class="btn btn-sm" data-action="delete-instance"
-        aria-label={t('deleteNamedInstance', [name])} disabled={blocked}
-        onClick={() => setConfirming(true)}>{t('deleteInstance')}</button>;
+    return <button ref={deleteTrigger} class="btn btn-icon btn-quiet" data-action="delete-instance"
+        aria-label={t('deleteNamedInstance', [name])} title={t('deleteNamedInstance', [name])} disabled={blocked}
+        onClick={() => setConfirming(true)}><Icon name="trash" /></button>;
 }
 
 function DeleteConfirmation({ instance, name, view, onCancel, onConfirm }: {

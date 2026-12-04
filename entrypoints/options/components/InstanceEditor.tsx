@@ -36,7 +36,7 @@ export function InstanceEditor({ instance, enabled, allowed, isNew, isAdding = i
     return <div class="api-key-section instance-editor" id={`instance-${instance.id}`}>
         <div class="form-group">
             <label htmlFor={`instance-name-${instance.id}`}>{t('instanceName')}</label>
-            <input id={`instance-name-${instance.id}`} class="input" name="instance-name" value={name} maxLength={128} autoComplete="off" spellcheck={false} disabled={locked} autoFocus={isNew}
+            <input id={`instance-name-${instance.id}`} class="input" name="instance-name" value={name} maxLength={128} autoComplete="off" spellcheck={false} disabled={locked}
                 onInput={event => { setName(event.currentTarget.value); setFeedback(''); }} />
         </div>
         <EndpointFields instance={instance} hosting={hosting} endpoint={endpoint} locked={locked} endpointChanged={endpointChanged}

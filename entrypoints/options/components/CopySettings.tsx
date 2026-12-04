@@ -10,22 +10,27 @@ interface CopySettingsProps {
 }
 
 export function CopySettings({ copyEnabled, updateSetup }: CopySettingsProps) {
-    const { allowed, busy, error, pending, grant, toggle } = useCopySettings(copyEnabled, updateSetup);
+    const { allowed, busy, error, grant, toggle } = useCopySettings(copyEnabled, updateSetup);
 
-    return <div class="section" id="copy" tabIndex={-1}>
-        <div class="section-title">{t('sectionCopy')}</div>
+    return <div id="copy" tabIndex={-1}>
         <div class="setting-row">
             <div class="setting-info">
                 <label class="setting-label" htmlFor="enable-copy">{t('enableCopy')}</label>
                 <div class="setting-hint" id="copy-description">{t('copySettingsDesc')}</div>
                 {copyEnabled && !allowed && <div class="setting-hint">{t('providerPermissionRequired')}</div>}
             </div>
-            {copyEnabled && !allowed && <button class="btn btn-sm" disabled={busy} onClick={grant}>{t('grantAccess')}</button>}
-            <label class="toggle-switch">
-                <input id="enable-copy" type="checkbox" aria-describedby="copy-description" checked={copyEnabled} aria-disabled={busy} aria-busy={busy}
-                    onClick={event => { if (pending.current) event.preventDefault(); }} onChange={toggle} />
-                <span class="toggle-slider" aria-hidden="true" />
-            </label>
+            <div class="setting-actions">
+                {copyEnabled && !allowed && <button class="btn btn-warning" disabled={busy} onClick={grant}>{t('grantAccess')}</button>}
+                <label class="toggle-switch">
+                    <input id="enable-copy" type="checkbox" aria-describedby="copy-description" checked={copyEnabled} aria-disabled={busy} aria-busy={busy}
+                        onClick={event => {
+                            // The committed preference drives the track while access and storage settle.
+                            event.preventDefault();
+                            toggle();
+                        }} />
+                    <span class="toggle-slider" aria-hidden="true" />
+                </label>
+            </div>
         </div>
         {error && <div class="feedback feedback-error" role="alert">{error}</div>}
     </div>;
@@ -64,7 +69,7 @@ function useCopySettings(copyEnabled: boolean, updateSetup: CopySettingsProps['u
         ).catch(reason => setError(reason instanceof Error ? reason.message : t('permissionChangeFailed'))).finally(() => setPending(false));
     };
 
-    return { allowed, busy, error, pending, grant, toggle };
+    return { allowed, busy, error, grant, toggle };
 }
 
 

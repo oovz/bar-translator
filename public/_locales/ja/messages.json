@@ -1,4 +1,30 @@
 {
+    "settingsSubtitle": {
+        "message": "アドレスバー翻訳の設定"
+    },
+    "shortcutPreview": {
+        "message": "アドレスバーのショートカットのプレビュー"
+    },
+    "swapLanguages": {
+        "message": "翻訳元と翻訳先の言語を入れ替える"
+    },
+    "swapNeedsSource": {
+        "message": "入れ替えるには翻訳元の言語を選択してください"
+    },
+    "defaultLanguageCodes": {
+        "message": "既定の言語コード"
+    },
+    "activeProviderCount": {
+        "message": "$1 件有効",
+        "placeholders": {
+            "1": {
+                "content": "$1"
+            }
+        }
+    },
+    "sectionBehavior": {
+        "message": "動作と保存先"
+    },
     "extName": {
         "message": "Bar Translator"
     },
