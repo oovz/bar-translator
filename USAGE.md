@@ -32,7 +32,7 @@ Press **Ctrl+L** on Windows/Linux or **Cmd+L** on macOS to jump to the address b
 | --- | --- |
 | `t Hello world` | Uses your saved source and target languages. |
 
-The preview starts after a short pause in typing (300 ms). You can keep editing while it loads. Once it's ready, you'll see the translation along with any copy action, provider warnings, or settings that need attention.
+The preview starts after a short pause in typing (300 ms). You can keep editing while it loads. The suggestions show the translation along with any copy action, provider warnings, or settings that need attention. Chrome can stop refreshing the open suggestions before a slow fallback finishes. If the row stays on **Translating**, edit your text to request a fresh preview.
 
 Wait until the result is ready before pressing Enter. With **Enter to copy** on and clipboard access allowed, Enter copies the finished translation. You can also choose the separate copy action. If copying is off, you can still read translations; Enter leaves your clipboard as it is.
 

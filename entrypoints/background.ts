@@ -32,7 +32,6 @@ function languageContext(preferences: Partial<UserPreferences> = {}) {
 function translationContext(input: string, setup: TranslationSetup) {
     const preferences = setup.preferences;
     const parsed = parseOmniboxInput(input, preferences);
-    if (parsed.isLanguageQuery) return;
     const params = {
         text: parsed.text,
         sourceLang: parsed.sourceLang || 'auto',
@@ -101,6 +100,7 @@ export default defineBackground(() => {
     }
     function invalidate() {
         clearTimeout(debounceTimer);
+        debounceTimer = undefined;
         clearTimeout(feedbackTimer);
         const interaction = current;
         current = undefined;
@@ -153,11 +153,6 @@ export default defineBackground(() => {
             const setup = await getSetup();
             if (!isCurrent(interaction)) return;
             const context = translationContext(interaction.input, setup);
-            if (!context) {
-                await showPrompt();
-                if (isCurrent(interaction)) sendSuggestions(interaction, []);
-                return;
-            }
             const result = await translateWithFallback({ ...context.params, signal: interaction.controller.signal }, setup);
             const canCopy = setup.copyEnabled && await hasCopyAccess();
             if (isCurrent(interaction) && !interaction.committed) {
@@ -175,16 +170,21 @@ export default defineBackground(() => {
         }
     }
     function inputChanged(input: string, suggest?: Suggest) {
+        const wasDebouncing = debounceTimer !== undefined;
         clearResults();
         invalidate();
         const interaction: Interaction = { input, committed: false, controller: new AbortController(), suggest };
         current = interaction;
-        if (!input.trim()) {
+        const trimmed = input.trim();
+        if (!trimmed.includes(' ') && parseOmniboxInput(trimmed).isLanguageQuery) {
             void Promise.resolve(showPrompt()).then(() => { if (isCurrent(interaction)) sendSuggestions(interaction, []); });
             return;
         }
-        setDefaultSuggestion({ description: t('omniboxTranslating') });
-        debounceTimer = setTimeout(() => { void preview(interaction); }, DEBOUNCE_DELAY);
+        if (!wasDebouncing) setDefaultSuggestion({ description: t('omniboxTranslating') });
+        debounceTimer = setTimeout(() => {
+            debounceTimer = undefined;
+            void preview(interaction);
+        }, DEBOUNCE_DELAY);
     }
 
     showPrompt();
@@ -196,7 +196,6 @@ export default defineBackground(() => {
     });
     browser.omnibox.onInputChanged.addListener(inputChanged);
     browser.omnibox.onInputEntered.addListener(async input => {
-        clearTimeout(debounceTimer);
         if (current?.committed) return;
         const action = actions.get(input) ?? (defaultSettingsInput === input ? 'settings' : undefined);
         const result = completed;
@@ -209,7 +208,7 @@ export default defineBackground(() => {
         try {
             const setup = await getSetup();
             if (!isCurrent(interaction)) return;
-            if (translationContext(result.input, setup)?.identity !== result.context) {
+            if (translationContext(result.input, setup).identity !== result.context) {
                 invalidate(); showPrompt(); return;
             }
             const instance = setup.instances.find(candidate => candidate.id === result.instanceId);

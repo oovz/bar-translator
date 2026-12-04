@@ -696,12 +696,30 @@ describe('interaction invalidation', () => {
         expect(description()).toContain('Au revoir');
     });
 
-    it.each(['', 'fr', 'en>fr'])('makes no request or copy for language-only or empty input %j', async input => {
+    it.each(['', 'fr', 'en>fr '])('shows the prompt immediately without reading settings for %j', async input => {
         await change(input);
+        expect(suggestions).toHaveBeenCalledExactlyOnceWith([]);
+        expect(description()).toBe(messages.omniboxSuggestion.message);
         await vi.advanceTimersByTimeAsync(300);
         await omnibox.onInputEntered.fire(input, 'currentTab');
+        expect(chrome.storage.local.get).not.toHaveBeenCalled();
         expect(fetchMock).not.toHaveBeenCalled();
         expect(copiedText).not.toHaveBeenCalled();
+    });
+
+    it('shows loading once and translates only the final edit in a typing burst', async () => {
+        fetchMock.mockResolvedValueOnce(googleResponse('Bonjour'));
+        omnibox.setDefaultSuggestion.mockClear();
+        for (const input of ['fr H', 'fr He', 'fr Hel', 'fr Hell', 'fr Hello']) {
+            await change(input);
+            await vi.advanceTimersByTimeAsync(50);
+        }
+        expect(omnibox.setDefaultSuggestion).toHaveBeenCalledExactlyOnceWith({ description: messages.omniboxTranslating.message });
+        expect(fetchMock).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(300);
+        expect(fetchMock).toHaveBeenCalledTimes(1);
+        expect(new URL(String(fetchMock.mock.calls[0]![0])).searchParams.get('q')).toBe('Hello');
+        expect(description()).toBe('<match>Bonjour</match>');
     });
 });
 
